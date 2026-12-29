@@ -1,0 +1,34 @@
+groups:
+  - name: ai_video_sim_alerts
+    rules:
+      - alert: ApiDown
+        expr: up{job="ai-video-sim-api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "AI Video Sim API is down"
+          description: "Prometheus cannot scrape ai-video-sim-api for more than 1 minute."
+
+      - alert: HighErrorRate
+        expr: |
+          (
+            sum(rate(http_requests_total{status=~"5.."}[2m]))
+            /
+            sum(rate(http_requests_total[2m]))
+          ) > 0.05
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High HTTP 5xx error rate (>5%)"
+          description: "More than 5% of API requests are failing with 5xx errors."
+
+      - alert: VideoGenerationDropDetected
+        expr: rate(video_jobs_queued_total[5m]) == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Zero video jobs queued in the last 5 minutes"
+          description: "Detects frontend/API disconnect (such as the fictional localhost:8000 incident) within 5 minutes."
